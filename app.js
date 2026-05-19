@@ -9,19 +9,18 @@
 // get buttons to move forward and back a week
 const weekForwardButton = document.getElementById("weekForwardButton");
 const weekBackButton = document.getElementById("weekBackButton");
+const dayElements = document.getElementsByClassName("calendarDay");
 
 // get the divs that will contain the tasks for each day
-var dayDivsOutstanding = [];
-var dayDivsCompleted = [];
+let dayDivsOutstanding = [];
+let dayDivsCompleted = [];
 for (let i = 0; i <= 5; i++) {
     dayDivsCompleted[i] = document.getElementById("completedTasksDay" + i.toString());
     dayDivsOutstanding[i] = document.getElementById("outstandingTasksDay" + i.toString());
-    console.log(dayDivsCompleted[i]);
-    console.log(dayDivsOutstanding[i]);
 }
 
 // get the buttons that can be used to add tasks for a given day
-var daysAddTaskButton = [];
+let daysAddTaskButton = [];
 for (let i = 0; i <= 5; i++) {
     daysAddTaskButton[i] = document.getElementById("addTask" + i.toString());
 }
@@ -49,7 +48,7 @@ if (todoList == null) {
 const currentDate = new Date();
 
 // calculate current viewing date
-var viewingDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
+let viewingDate = new Date(currentDate.getFullYear(), currentDate.getMonth(), currentDate.getDate());
 if (viewingDate.getDay() === 6) { // saturday
     viewingDate.setDate(viewingDate.getDate() + 2);
 } else if (viewingDate.getDay() === 0) { // sunday
@@ -76,12 +75,15 @@ const defaultTaskColour = []; // TODO: populate
 function updateDateRanges() {
     // need to calculate date of monday
     for (let i = 1; i <= 5; i++) {
-        var tempDate = new Date(viewingDate.getFullYear(), viewingDate.getMonth(), viewingDate.getDate());
+        let tempDate = new Date(viewingDate.getFullYear(), viewingDate.getMonth(), viewingDate.getDate());
         tempDate.setDate(viewingDate.getDate() + (i - 1));
         document.getElementById("dayDate" + i.toString()).innerHTML = tempDate.getDate();
     }
 
-    heading.innerText = viewingDate.toDateString();
+    let headingText = viewingDate.toDateString().split(" ")
+    headingText.shift()
+
+    heading.innerText = headingText.join(" ");
 }
 
 function getDaysSinceEpoch(date = new Date()) {
@@ -182,8 +184,11 @@ function createItemDivs(id) {
     // event listener for the done icon
     newItemDoneIcon.addEventListener('click', (event) => {
         let currentItem = getTask(id);
-        updateTask(currentItem["title"], currentItem["description"], currentItem["priority"], currentItem["ID"], !currentItem["completed"]);
-        console.log(getTask(id)["completed"]);
+        updateTask(currentItem["title"], 
+                    currentItem["description"], 
+                    currentItem["priority"], 
+                    currentItem["ID"], 
+                    !currentItem["completed"]);
         
         // hide edit icon
         newItemDeleteIcon.style.display = "none";
@@ -395,7 +400,10 @@ function colourTaskBackground(backgroundElement, title) {
 
     for (let i = 0; i < substrings.length; i++) {
         if (title.includes(substrings[i])) {
-            backgroundElement.style.backgroundColor = "rgba(" + taskColours[substrings[i]][0] + "," + taskColours[substrings[i]][1] + "," + taskColours[substrings[i]][2] + ",0.5)"
+            backgroundElement.style.backgroundColor = "rgba(" + taskColours[substrings[i]][0] 
+                                                              + "," + taskColours[substrings[i]][1] 
+                                                              + "," + taskColours[substrings[i]][2] 
+                                                              + ",0.5)"
         }
     }
 }
@@ -429,7 +437,7 @@ function loadItems() {
                 setPriorityColor(elements["newItemPriorityBar"], tempTasks[k]["priority"]);
 
                 // colour background
-                colourTaskBackground(elements["newItemTitle"], tempTasks[k]["title"]);
+                //colourTaskBackground(elements["newItemTitle"], tempTasks[k]["title"]);
 
                 // append to parent div
                 if (tempTasks[k]["completed"]) {
@@ -445,7 +453,7 @@ function loadItems() {
             for (j = 0; j < todoList["allTasks"][key].length; j++) {
                 // check if task is not done
                 if (!todoList["allTasks"][key][j]["completed"]) {
-                    tempTasks[j] = todoList["allTasks"][key][j];
+                    tempTasks[numTempTasks] = todoList["allTasks"][key][j];
                     numTempTasks = numTempTasks + 1;
                 }
             }
@@ -463,7 +471,7 @@ function loadItems() {
                 setPriorityColor(elements["newItemPriorityBar"], tempTasks[k]["priority"]);
 
                 // colour background
-                colourTaskBackground(elements["newItemTitle"], tempTasks[k]["title"]);
+                //colourTaskBackground(elements["newItemTitle"], tempTasks[k]["title"]);
 
                 // append to parent div
                 dayDivsOutstanding[0].appendChild(elements["newItemContainer"]);
@@ -472,36 +480,43 @@ function loadItems() {
     }
 }
 
-function addTaskEventHandler(index) {
-    daysAddTaskButton[index].addEventListener('click', () => {
-        // create divs
-        const newDivs = createItemDivs(todoList["nextID"].toString());
+function addTask(index) {
+    // create divs
+    const newDivs = createItemDivs(todoList["nextID"].toString());
 
-        // increment id
-        todoList["nextID"] = todoList["nextID"] + 1;
+    // increment id
+    todoList["nextID"] = todoList["nextID"] + 1;
 
-        // append to parent div
-        dayDivsOutstanding[index].appendChild(newDivs["newItemContainer"]);
+    // append to parent div
+    dayDivsOutstanding[index].appendChild(newDivs["newItemContainer"]);
 
-        // create new task
-        newTask = createTask(newDivs["newItemTitle"].innerHTML, newDivs["newItemDescription"], 0, todoList["nextID"] - 1, false);
-        let tempDate = new Date(viewingDate.getFullYear(), viewingDate.getMonth(), viewingDate.getDate());
-        tempDate.setDate(tempDate.getDate() + index - 1);
-        let daysSinceEpoch = getDaysSinceEpoch(tempDate);
-        console.log(daysSinceEpoch);
-        if (todoList["allTasks"][daysSinceEpoch.toString()] == null) {
-            todoList["allTasks"][daysSinceEpoch.toString()] = [newTask];
-        } else {
-            tempLength = todoList["allTasks"][daysSinceEpoch.toString()].length;
-            todoList["allTasks"][daysSinceEpoch.toString()][tempLength] = newTask;
-        }
+    // create new task
+    newTask = createTask(newDivs["newItemTitle"].innerHTML, newDivs["newItemDescription"], 0, todoList["nextID"] - 1, false);
+    let tempDate = new Date(viewingDate.getFullYear(), viewingDate.getMonth(), viewingDate.getDate());
+    tempDate.setDate(tempDate.getDate() + index - 1);
+    let daysSinceEpoch = getDaysSinceEpoch(tempDate);
+    if (todoList["allTasks"][daysSinceEpoch.toString()] == null) {
+        todoList["allTasks"][daysSinceEpoch.toString()] = [newTask];
+    } else {
+        tempLength = todoList["allTasks"][daysSinceEpoch.toString()].length;
+        todoList["allTasks"][daysSinceEpoch.toString()][tempLength] = newTask;
+    }
 
-        // allow user to edit the new item
-        editItem(newDivs, todoList["nextID"] - 1);
-    });
+    // allow user to edit the new item
+    editItem(newDivs, todoList["nextID"] - 1);
 }
 
-//TODO: add keyboard shortcuts
+// Add keyboard shortcut for adding item
+// Start at i=0 allows create new item in 'past'; there are currently no protections
+//  against this anyway.
+for (let i = 0; i < dayElements.length; i++) {
+    dayElements[i].addEventListener("keydown", (e) => {
+        if (e.code == "KeyN") {
+            addTask(i);
+            e.preventDefault();
+        }
+    });
+}
 
 /**
  * Event handlers
@@ -522,7 +537,9 @@ weekBackButton.addEventListener('click', () => {
 
 // listen for task adding
 for (let i = 0; i <= 5; i++) {
-    addTaskEventHandler(i);
+    daysAddTaskButton[i].addEventListener('click', () => {
+        addTask(i);
+    });
 }
 
 /**

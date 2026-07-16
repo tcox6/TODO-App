@@ -7,7 +7,11 @@ html, body {
 }
 
 html {
-    background-color: grey;
+    background-image: url("./background.png");
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
 }
 
 canvas {
@@ -187,26 +191,50 @@ canvas {
             width: 20%;
             margin: 0;
             padding: 0;
+        }
+
+        .calendar .calendarDay .todoItemContainer .todoItemRight .newItemEditContainer {
             display: flex;
         }
 
-            .calendar .calendarDay .todoItemContainer .todoItemRight .todoItemEditIcon {
+            .calendar .calendarDay .todoItemContainer .todoItemRight .newItemEditContainer .todoItemEditIcon {
                 height: 24px;
                 margin-left: 1vw;
             }
 
-            .calendar .calendarDay .todoItemContainer .todoItemRight .todoItemEditIcon:hover {
+            .calendar .calendarDay .todoItemContainer .todoItemRight .newItemEditContainer .todoItemEditIcon:hover {
                 cursor: pointer;
             }
 
-            .calendar .calendarDay .todoItemContainer .todoItemRight .todoItemEditAccIcon {
+            .calendar .calendarDay .todoItemContainer .todoItemRight .newItemEditContainer .todoItemEditAccIcon {
                 height: 24px;
             }
 
-            .calendar .calendarDay .todoItemContainer .todoItemRight .todoItemEditAccIcon:hover {
+            .calendar .calendarDay .todoItemContainer .todoItemRight .newItemEditContainer .todoItemEditAccIcon:hover {
                 cursor: pointer;
+            }
+
+        .calendar .calendarDay .todoItemContainer .todoItemRight .newItemStarContainer {
+            display: flex;
+        }
+            .calendar .calendarDay .todoItemContainer .todoItemRight .newItemStarContainer .todoItemStarIcon {
+                height: 16px;
+                cursor: pointer;
+                margin-top: 4px;
+                margin-left: 1vw;
             }
 
 .outstandingTasks {
     margin-bottom: 36px;
+}
+
+.starredContainer {
+    background-color: rgba(34, 34, 34, 0.9);
+    margin: 12px;
+    padding-left: 24px;
+    padding-right: 24px;
+    padding-top: 4px;
+    padding-bottom: 8px;
+    border-radius: 12px;
+    color: white;
 }

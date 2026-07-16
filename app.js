@@ -1,11 +1,7 @@
-/**
- * IMPORTANT NOTE: This code has been hacked together with very little regard to readability or maintainability. Good luck.
- */
 
 /**
  * Get all buttons and dynamically created elements from document
  */
-
 // get buttons to move forward and back a week
 const weekForwardButton = document.getElementById("weekForwardButton");
 const weekBackButton = document.getElementById("weekBackButton");
@@ -26,6 +22,9 @@ for (let i = 0; i <= 5; i++) {
 }
 
 const heading = document.getElementById("heading");
+
+// Flag for whether an item is currently being edited (deactivate keyboard shortcut 'n' for creating new item)
+let currentlyEditItem = false;
 
 /**
  * Retrieve all tasks from local browser storage
@@ -131,6 +130,9 @@ function createItemDivs(id) {
         newItemDescription.style.setProperty("text-decoration", "line-through");
     }
 
+    const newItemEditContainer = document.createElement("div");
+    newItemEditContainer.className = "newItemEditContainer";
+
     const newItemEditIcon = document.createElement("img");
     newItemEditIcon.className = "todoItemEditIcon";
     newItemEditIcon.id = "todoItemEditIcon" + id;
@@ -148,8 +150,21 @@ function createItemDivs(id) {
     newItemDoneIcon.src = "./assets/tick.svg";
     newItemDoneIcon.style.display = "none";
 
+    const newItemStarContainer = document.createElement("div");
+    newItemStarContainer.className = "newItemStarContainer";
+
+    const newItemStarIcon = document.createElement("img");
+    newItemStarIcon.className = "todoItemStarIcon";
+    newItemStarIcon.id = "todoIteStarIcon" + id;
+    if (getTask(id) != null && getTask(id)["starred"]) {
+        newItemStarIcon.src = "./assets/starRed.svg";
+    } else {
+        newItemStarIcon.src = "./assets/starWhite.svg";
+    }
+
     // event listener for edit icon
     newItemEditIcon.addEventListener('click', (event) => {
+        event.stopPropagation(); // Prevent conflicts with other event listeners
         editItem({
             "newItemContainer": newItemContainer, 
             "newItemLeft": newItemLeft, 
@@ -157,6 +172,7 @@ function createItemDivs(id) {
             "newItemPriorityBar": newItemPriorityBar, 
             "newItemTitle": newItemTitle,
             "newItemEditIcon": newItemEditIcon,
+            "newItemStarIcon": newItemStarIcon,
             "newItemDeleteIcon": newItemDeleteIcon,
             "newItemDoneIcon": newItemDoneIcon,
             "newItemDescription": newItemDescription
@@ -177,23 +193,46 @@ function createItemDivs(id) {
 
     // event listener for delete icon
     newItemDeleteIcon.addEventListener('click', (event) => {
+        event.stopPropagation(); // Prevent conflicts with other event listeners
         deleteItem(id);
         // do not need to make edit icon visible as it will be deleted
     });
 
     // event listener for the done icon
     newItemDoneIcon.addEventListener('click', (event) => {
+        event.stopPropagation(); // Prevent conflicts with other event listeners
         let currentItem = getTask(id);
         updateTask(currentItem["title"], 
                     currentItem["description"], 
                     currentItem["priority"], 
                     currentItem["ID"], 
-                    !currentItem["completed"]);
+                    !currentItem["completed"],
+                    currentItem["starred"]
+                );
         
         // hide edit icon
         newItemDeleteIcon.style.display = "none";
         newItemDoneIcon.style.display = "none";
         newItemEditIcon.style.display = "block";
+    });
+
+    // event listener for starred icon
+    newItemStarIcon.addEventListener('click', (event) => {
+        event.stopPropagation(); // Prevent conflicts with other event listeners
+        let currentItem = getTask(id);
+        updateTask(currentItem["title"], 
+                    currentItem["description"], 
+                    currentItem["priority"], 
+                    currentItem["ID"], 
+                    currentItem["completed"],
+                    !currentItem["starred"]
+                );
+        // change icon
+        if (currentItem["starred"]) { // Will become unstarred
+            newItemStarIcon.src = "./assets/starRed.svg";
+        } else {
+            newItemStarIcon.src = "./assets/starWhite.svg";
+        }
     });
 
     newItemTitleAndDescription.appendChild(newItemTitle);
@@ -202,9 +241,13 @@ function createItemDivs(id) {
     newItemLeft.appendChild(newItemPriorityBar);
     newItemLeft.appendChild(newItemTitleAndDescription);
 
-    newItemRight.appendChild(newItemEditIcon);
-    newItemRight.appendChild(newItemDeleteIcon);
-    newItemRight.appendChild(newItemDoneIcon);
+    newItemEditContainer.appendChild(newItemEditIcon);
+    newItemEditContainer.appendChild(newItemDeleteIcon);
+    newItemEditContainer.appendChild(newItemDoneIcon);
+    newItemRight.appendChild(newItemEditContainer);
+
+    newItemStarContainer.appendChild(newItemStarIcon);
+    newItemRight.append(newItemStarContainer);
 
     newItemContainer.appendChild(newItemLeft);
     newItemContainer.appendChild(newItemRight);
@@ -234,13 +277,14 @@ function setPriorityColor(element, priority) {
     }
 }
 
-function createTask(title, description, priority, id, completed) {
+function createTask(title, description, priority, id, completed, starred) {
     task = {
         "title": title,
         "description": description,
         "priority": priority, // 0=lowest, 1=low, 2=medium, 3=high
         "ID": id,
-        "completed": completed
+        "completed": completed,
+        "starred": starred
     };
 
     return task;
@@ -259,12 +303,12 @@ function getTask(id) {
     return null;
 }
 
-function updateTask(title, description, priority, id, completed) {
+function updateTask(title, description, priority, id, completed, starred) {
     for (i = 0; i < Object.keys(todoList["allTasks"]).length; i++) {
         let key = Object.keys(todoList["allTasks"])[i];
         for (j = 0; j < todoList["allTasks"][key].length; j++) {
             if (todoList["allTasks"][key][j]["ID"] == id) {
-                todoList["allTasks"][key][j] = createTask(title, description, priority, id, completed);
+                todoList["allTasks"][key][j] = createTask(title, description, priority, id, completed, starred);
             }
         }
     }
@@ -275,6 +319,8 @@ function updateTask(title, description, priority, id, completed) {
     // refresh view (resets priority ordering)
     clearItems();
     loadItems();
+
+    currentlyEditItem = false;
 }
 
 function deleteItem(id) {
@@ -296,6 +342,7 @@ function deleteItem(id) {
 }
 
 function editItem(elements, id) {
+    currentlyEditItem = true;
     let priority = getTask(id)["priority"];
 
     // automatically focus on title and put cursor in correct position and make editable
@@ -308,10 +355,16 @@ function editItem(elements, id) {
     selection.removeAllRanges();
     selection.addRange(range);
 
+    // Flag for detecing whether a field has been blurred by the user tabbing through or clicking off the field.
+    // Only need to save if click off the field (or press enter after setting priority)
+    // Any intermediate saves will be lose focus on all fields, so are bad
+    let validBlur = false;
+
     // add an event listener for 'enter' to go to next field
     elements["newItemTitle"].addEventListener('keydown', (event) => {
         if (event.code == "Enter" || event.code == "Tab") {
             event.preventDefault();
+            validBlur = true; // Will be set to false in blur event listeners (below)s
             elements["newItemTitle"].contentEditable = "false";
 
             elements["newItemDescription"].contentEditable = "true";
@@ -320,6 +373,7 @@ function editItem(elements, id) {
             elements["newItemDescription"].addEventListener('keydown', (event) => {
                 if (event.code == "Enter" || event.code == "Tab") {
                     event.preventDefault();
+                    validBlur = true; // Will be set to false in blur event listeners (below)
                     elements["newItemDescription"].contentEditable = "false";
 
                     elements["newItemPriorityBar"].contentEditable = "true";
@@ -332,6 +386,7 @@ function editItem(elements, id) {
 
                             setPriorityColor(elements["newItemPriorityBar"], priority);
                         } else if (event.code == "Enter") {
+                            validBlur = true;
                             elements["newItemPriorityBar"].contentEditable = "false";
 
                             elements["newItemDeleteIcon"].style.display = "none";
@@ -342,7 +397,7 @@ function editItem(elements, id) {
                             // retrieve data from todo item title
                             let title = elements["newItemTitle"].innerText;
                             let description = elements["newItemDescription"].innerText;
-                            updateTask(title, description, priority, id, false);
+                            updateTask(title, description, priority, id, getTask(id)["completed"], getTask(id)["starred"]);
                         }
                     });
                 }
@@ -350,6 +405,7 @@ function editItem(elements, id) {
         }
     });
 
+    // Event listener for clicking away while editing
     document.addEventListener('click', (e) => {
         let elementKeys = Object.keys(elements);
         let clickOnItem = false;
@@ -363,22 +419,38 @@ function editItem(elements, id) {
             elements["newItemDeleteIcon"].style.display = "none";
             elements["newItemDoneIcon"].style.display = "none";
             elements["newItemEditIcon"].style.display = "block";
+            updateTask(elements["newItemTitle"].innerText, elements["newItemDescription"].innerText, priority, id, getTask(id)["completed"], getTask(id)["starred"]);
         }
+        if (!validBlur) {
+            updateTask(elements["newItemTitle"].innerText, elements["newItemDescription"].innerText, priority, id, getTask(id)["completed"], getTask(id)["starred"]);
+        }
+        validBlur = false;
     });
 
     // add an event listener to click out of the title field
     elements["newItemTitle"].addEventListener('blur', (event) => {
         elements["newItemTitle"].contentEditable = "false";
+        // // Only save the task if blur isn't caused by tabbing through fields
+        // //  and click is not on delete
+        validBlur = false;
     });
 
     // add an event listener to click out of the description field
     elements["newItemDescription"].addEventListener('blur', (event) => {
         elements["newItemDescription"].contentEditable = "false";
+        // if (!validBlur) {
+        //     updateTask(elements["newItemTitle"].innerText, elements["newItemDescription"].innerText, priority, id, false);
+        // }
+        // validBlur = false;
     });
 
     // add an event listener for click out of priority bar
     elements["newItemPriorityBar"].addEventListener('blur', (event) => {
         elements["newItemPriorityBar"].contentEditable = "false";
+        // if (!validBlur) {
+        //     updateTask(elements["newItemTitle"].innerText, elements["newItemDescription"].innerText, priority, id, false);
+        // }
+        // validBlur = false;
     });
 }
 
@@ -393,6 +465,10 @@ function clearItems() {
             parentCompleted.removeChild(parentCompleted.firstChild);
         }
     }
+
+    // also clear the list of starred items
+    const starredItemsList = document.getElementById("starredItemsList");
+    starredItemsList.innerHTML = "";
 }
 
 function colourTaskBackground(backgroundElement, title) {
@@ -477,6 +553,16 @@ function loadItems() {
                 dayDivsOutstanding[0].appendChild(elements["newItemContainer"]);
             }
         }
+
+        // Also need to populate the starred items list
+        for (j = 0; j < todoList["allTasks"][key].length; j++) {
+            if (todoList["allTasks"][key][j]["starred"]) {
+                const starredItemList = document.getElementById("starredItemsList");
+                const li = document.createElement("li");
+                li.innerHTML = todoList["allTasks"][key][j]["title"];
+                starredItemList.appendChild(li);
+            }
+        }
     }
 }
 
@@ -491,7 +577,7 @@ function addTask(index) {
     dayDivsOutstanding[index].appendChild(newDivs["newItemContainer"]);
 
     // create new task
-    newTask = createTask(newDivs["newItemTitle"].innerHTML, newDivs["newItemDescription"], 0, todoList["nextID"] - 1, false);
+    newTask = createTask(newDivs["newItemTitle"].innerHTML, newDivs["newItemDescription"], 0, todoList["nextID"] - 1, false, false);
     let tempDate = new Date(viewingDate.getFullYear(), viewingDate.getMonth(), viewingDate.getDate());
     tempDate.setDate(tempDate.getDate() + index - 1);
     let daysSinceEpoch = getDaysSinceEpoch(tempDate);
@@ -511,7 +597,7 @@ function addTask(index) {
 //  against this anyway.
 for (let i = 0; i < dayElements.length; i++) {
     dayElements[i].addEventListener("keydown", (e) => {
-        if (e.code == "KeyN") {
+        if (e.code == "KeyN" && !currentlyEditItem) {
             addTask(i);
             e.preventDefault();
         }
@@ -521,14 +607,16 @@ for (let i = 0; i < dayElements.length; i++) {
 /**
  * Event handlers
  */
-weekForwardButton.addEventListener('click', () => {
+weekForwardButton.addEventListener('click', (e) => {
+    e.stopPropagation(); // Prevent conflicts with other event listeners
     viewingDate.setDate(viewingDate.getDate() + 7);
     updateDateRanges();
     clearItems();
     loadItems();
 });
 
-weekBackButton.addEventListener('click', () => {
+weekBackButton.addEventListener('click', (e) => {
+    e.stopPropagation(); // Prevent conflicts with other event listeners
     viewingDate.setDate(viewingDate.getDate() - 7);
     updateDateRanges();
     clearItems();
@@ -537,7 +625,8 @@ weekBackButton.addEventListener('click', () => {
 
 // listen for task adding
 for (let i = 0; i <= 5; i++) {
-    daysAddTaskButton[i].addEventListener('click', () => {
+    daysAddTaskButton[i].addEventListener('click', (e) => {
+        e.stopPropagation(); // Prevent conflicts with other event listeners
         addTask(i);
     });
 }

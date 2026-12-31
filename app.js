@@ -556,7 +556,7 @@ function loadItems() {
 
         // Also need to populate the starred items list
         for (j = 0; j < todoList["allTasks"][key].length; j++) {
-            if (todoList["allTasks"][key][j]["starred"]) {
+            if (todoList["allTasks"][key][j]["starred"] && !todoList["allTasks"][key][j]["completed"]) {
                 const starredItemList = document.getElementById("starredItemsList");
                 const li = document.createElement("li");
                 li.innerHTML = todoList["allTasks"][key][j]["title"];
@@ -630,6 +630,21 @@ for (let i = 0; i <= 5; i++) {
         addTask(i);
     });
 }
+
+// Listen for create backup
+document.getElementById("backupBtn").addEventListener('click', (e) => {
+    const jsonString = JSON.stringify(todoList, null, 2);
+    const blob = new Blob([jsonString], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = "todoBackup.json";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+
+});
 
 /**
  * Setup

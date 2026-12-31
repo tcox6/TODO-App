@@ -238,3 +238,15 @@ canvas {
     border-radius: 12px;
     color: white;
 }
+
+.backup {
+   background-color: rgba(34, 34, 34, 0.9);
+    margin: 12px;
+    padding: 24px;
+    border-radius: 12px;
+    color: white; 
+
+    span:hover {
+        cursor: pointer;
+    }
+}
